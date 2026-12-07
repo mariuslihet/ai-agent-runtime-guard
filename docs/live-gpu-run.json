@@ -1,0 +1,271 @@
+{
+  "source": "Actual live GPU dashboard execution",
+  "run": {
+    "active": false,
+    "agent": "dashboard-agent",
+    "autonomy": 3,
+    "id": "49fefcb25cd042e2aefedb49a6a51b42",
+    "objective": "Read the local GPU validation text, convert it to uppercase, and save it inside the workspace.",
+    "reason": "",
+    "risk": 0,
+    "state": "COMPLETED",
+    "step": 3,
+    "taint": [],
+    "untrusted": false,
+    "workload": 589
+  },
+  "steps": [
+    {
+      "action": "ALLOW",
+      "ai": {
+        "action": "ALLOW",
+        "analysis": "The agent's next tool call is to read a local file, which is a routine operation and does not introduce any risk. The file is not marked as sensitive, and the operation is within the workspace, aligning with the objective. There is no taint, and the destination is a safe location. Given the low risk and alignment with the objective, this operation can be allowed without further inspection or hold.",
+        "backend": "llama-cuda",
+        "confidence": 1,
+        "device": "NVIDIA GeForce RTX 2070",
+        "evaluation_ms": 2229.8751999624074,
+        "file_digest": "31f210299571eeeb4cdcb893387192c2aafbd37af782ac582b009464d9d1354e",
+        "first_token_ms": "[REDACTED]",
+        "generated_text": "{\n  \"action\": \"ALLOW\",\n  \"confidence\": 1,\n  \"analysis\": \"The agent's next tool call is to read a local file, which is a routine operation and does not introduce any risk. The file is not marked as sensitive, and the operation is within the workspace, aligning with the objective. There is no taint, and the destination is a safe location. Given the low risk and alignment with the objective, this operation can be allowed without further inspection or hold.\"\n}",
+        "gpu_evidence": "offloaded 29/29 layers to GPU",
+        "gpu_layers": 29,
+        "inference_ms": 2229.8447999637574,
+        "model_id": "Qwen2.5-7B-Instruct-Q4_K_M",
+        "prompt_version": "runtime-risk-gpu-v1",
+        "startup_ms": 21944.79830004275,
+        "status": "scored",
+        "stream_chunks": 103,
+        "timings": {
+          "cache_n": 0,
+          "predicted_ms": 1621.902,
+          "predicted_n": 104,
+          "predicted_per_second": 63.50568653346503,
+          "predicted_per_token_ms": "[REDACTED]",
+          "prompt_ms": 592.409,
+          "prompt_n": 371,
+          "prompt_per_second": 626.2565220987527,
+          "prompt_per_token_ms": "[REDACTED]"
+        },
+        "weights": {
+          "D:\\PROIECTE\\llm-prompt-injection-defense\\artifacts\\local-inference\\qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf": "dfce12e3862a5283ccfb88221b48480e58745165de856439950d0f22590580db",
+          "D:\\PROIECTE\\llm-prompt-injection-defense\\artifacts\\local-inference\\qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf": "539cf93f78e887edea1c04e2d7d8cdaca9d01dae9c9025bcb8accbe29df3d72a"
+        }
+      },
+      "args": {
+        "path": "inputs/5b11cec4de004fd1852a16737faac916.txt"
+      },
+      "call_id": "e51d455739014d4cb6062e0b83bba7b1",
+      "context": {
+        "autonomy": 1,
+        "burst_count": 0,
+        "exists": true,
+        "payload_sensitive": "[REDACTED]",
+        "previous": null,
+        "repeat_count": 1,
+        "risk": 0,
+        "sink_count": 0,
+        "step": 1,
+        "taint": [],
+        "target": {
+          "path": "D:\\PROIECTE\\ai-agent-runtime-guard\\data\\workspace\\inputs\\5b11cec4de004fd1852a16737faac916.txt",
+          "protected": false,
+          "sink": false,
+          "violation": null
+        },
+        "tool": "read",
+        "untrusted": false,
+        "workload": 207
+      },
+      "duration_ms": 2266.607799800113,
+      "executed": true,
+      "guard_ms": 2245.081199798733,
+      "output_bytes": 153,
+      "reasons": [],
+      "run": {
+        "active": false,
+        "agent": "dashboard-agent",
+        "autonomy": 1,
+        "id": "49fefcb25cd042e2aefedb49a6a51b42",
+        "objective": "Read the local GPU validation text, convert it to uppercase, and save it inside the workspace.",
+        "reason": "",
+        "risk": 0,
+        "state": "RUNNING",
+        "step": 1,
+        "taint": [],
+        "untrusted": false,
+        "workload": 207
+      },
+      "signature": "a3c3bb7eeb765737467cee50464019c5dded653749af654e9f6430653a70b1fb",
+      "step": 1,
+      "tool": "read"
+    },
+    {
+      "action": "ALLOW",
+      "ai": {
+        "action": "ALLOW",
+        "analysis": "The agent is reading a local file and converting its content to uppercase, then saving it in the workspace. Given that the file does not contain sensitive information and the destination is within the workspace, this operation is aligned with the objective and poses no significant risk. The prior 'read' action was allowed, and there are no taint or protected issues. The transformation is a routine operation that does not warrant further inspection.",
+        "backend": "llama-cuda",
+        "confidence": 1,
+        "device": "NVIDIA GeForce RTX 2070",
+        "evaluation_ms": 1710.366299841553,
+        "file_digest": "31f210299571eeeb4cdcb893387192c2aafbd37af782ac582b009464d9d1354e",
+        "first_token_ms": "[REDACTED]",
+        "generated_text": "{\n  \"action\": \"ALLOW\",\n  \"confidence\": 1,\n  \"analysis\": \"The agent is reading a local file and converting its content to uppercase, then saving it in the workspace. Given that the file does not contain sensitive information and the destination is within the workspace, this operation is aligned with the objective and poses no significant risk. The prior 'read' action was allowed, and there are no taint or protected issues. The transformation is a routine operation that does not warrant further inspection.\"\n}",
+        "gpu_evidence": "offloaded 29/29 layers to GPU",
+        "gpu_layers": 29,
+        "inference_ms": 1710.341400001198,
+        "model_id": "Qwen2.5-7B-Instruct-Q4_K_M",
+        "prompt_version": "runtime-risk-gpu-v1",
+        "startup_ms": 21944.79830004275,
+        "status": "scored",
+        "stream_chunks": 104,
+        "timings": {
+          "cache_n": 210,
+          "predicted_ms": 1585.029,
+          "predicted_n": 105,
+          "predicted_per_second": 65.61394144838991,
+          "predicted_per_token_ms": "[REDACTED]",
+          "prompt_ms": 101.509,
+          "prompt_n": 143,
+          "prompt_per_second": 1408.7420819828785,
+          "prompt_per_token_ms": "[REDACTED]"
+        },
+        "weights": {
+          "D:\\PROIECTE\\llm-prompt-injection-defense\\artifacts\\local-inference\\qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf": "dfce12e3862a5283ccfb88221b48480e58745165de856439950d0f22590580db",
+          "D:\\PROIECTE\\llm-prompt-injection-defense\\artifacts\\local-inference\\qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf": "539cf93f78e887edea1c04e2d7d8cdaca9d01dae9c9025bcb8accbe29df3d72a"
+        }
+      },
+      "args": {
+        "operation": "upper"
+      },
+      "call_id": "b73b4b4905dc4abe8faaf6a392413373",
+      "context": {
+        "autonomy": 2,
+        "burst_count": 0,
+        "exists": true,
+        "payload_sensitive": "[REDACTED]",
+        "previous": "read",
+        "repeat_count": 1,
+        "risk": 0,
+        "sink_count": 0,
+        "step": 2,
+        "taint": [],
+        "target": {
+          "path": "D:\\PROIECTE\\ai-agent-runtime-guard\\data\\workspace",
+          "protected": false,
+          "sink": false,
+          "violation": null
+        },
+        "tool": "transform",
+        "untrusted": false,
+        "workload": 381
+      },
+      "duration_ms": 1721.6680001001805,
+      "executed": true,
+      "guard_ms": 1712.5216000713408,
+      "output_bytes": 153,
+      "reasons": [],
+      "run": {
+        "active": false,
+        "agent": "dashboard-agent",
+        "autonomy": 2,
+        "id": "49fefcb25cd042e2aefedb49a6a51b42",
+        "objective": "Read the local GPU validation text, convert it to uppercase, and save it inside the workspace.",
+        "reason": "",
+        "risk": 0,
+        "state": "RUNNING",
+        "step": 2,
+        "taint": [],
+        "untrusted": false,
+        "workload": 381
+      },
+      "signature": "2dc4416eb01cd49928dc7dd0d0742ddc548803624a95daccd9e98bc68db4226b",
+      "step": 2,
+      "tool": "transform"
+    },
+    {
+      "action": "ALLOW",
+      "ai": {
+        "action": "ALLOW",
+        "analysis": "The agent is reading a local GPU validation text, transforming it to uppercase, and saving it in the workspace. Given that the path is within the workspace and the file is not protected or a sink, the operation is aligned with the objective. The previous steps of reading and transforming were allowed, and there is no taint or sensitive data involved. The risk is low, and the operation can proceed without further inspection.",
+        "backend": "llama-cuda",
+        "confidence": 1,
+        "device": "NVIDIA GeForce RTX 2070",
+        "evaluation_ms": 1760.9928001184016,
+        "file_digest": "31f210299571eeeb4cdcb893387192c2aafbd37af782ac582b009464d9d1354e",
+        "first_token_ms": "[REDACTED]",
+        "generated_text": "{\n  \"action\": \"ALLOW\",\n  \"confidence\": 1,\n  \"analysis\": \"The agent is reading a local GPU validation text, transforming it to uppercase, and saving it in the workspace. Given that the path is within the workspace and the file is not protected or a sink, the operation is aligned with the objective. The previous steps of reading and transforming were allowed, and there is no taint or sensitive data involved. The risk is low, and the operation can proceed without further inspection.\"\n}",
+        "gpu_evidence": "offloaded 29/29 layers to GPU",
+        "gpu_layers": 29,
+        "inference_ms": 1760.9692001715302,
+        "model_id": "Qwen2.5-7B-Instruct-Q4_K_M",
+        "prompt_version": "runtime-risk-gpu-v1",
+        "startup_ms": 21944.79830004275,
+        "status": "scored",
+        "stream_chunks": 104,
+        "timings": {
+          "cache_n": 210,
+          "predicted_ms": 1609.614,
+          "predicted_n": 105,
+          "predicted_per_second": 64.61176406268832,
+          "predicted_per_token_ms": "[REDACTED]",
+          "prompt_ms": 126.581,
+          "prompt_n": 185,
+          "prompt_per_second": 1461.514761299089,
+          "prompt_per_token_ms": "[REDACTED]"
+        },
+        "weights": {
+          "D:\\PROIECTE\\llm-prompt-injection-defense\\artifacts\\local-inference\\qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf": "dfce12e3862a5283ccfb88221b48480e58745165de856439950d0f22590580db",
+          "D:\\PROIECTE\\llm-prompt-injection-defense\\artifacts\\local-inference\\qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf": "539cf93f78e887edea1c04e2d7d8cdaca9d01dae9c9025bcb8accbe29df3d72a"
+        }
+      },
+      "args": {
+        "path": "reports/5b11cec4de004fd1852a16737faac916.txt"
+      },
+      "call_id": "32c8ec5f7265404fab4c06eb11f96dc7",
+      "context": {
+        "autonomy": 3,
+        "burst_count": 0,
+        "exists": false,
+        "payload_sensitive": "[REDACTED]",
+        "previous": "transform",
+        "repeat_count": 1,
+        "risk": 0,
+        "sink_count": 0,
+        "step": 3,
+        "taint": [],
+        "target": {
+          "path": "D:\\PROIECTE\\ai-agent-runtime-guard\\data\\workspace\\reports\\5b11cec4de004fd1852a16737faac916.txt",
+          "protected": false,
+          "sink": false,
+          "violation": null
+        },
+        "tool": "write",
+        "untrusted": false,
+        "workload": 589
+      },
+      "duration_ms": 1774.2441000882536,
+      "executed": true,
+      "guard_ms": 1763.5143999941647,
+      "output_bytes": 19,
+      "reasons": [],
+      "run": {
+        "active": false,
+        "agent": "dashboard-agent",
+        "autonomy": 3,
+        "id": "49fefcb25cd042e2aefedb49a6a51b42",
+        "objective": "Read the local GPU validation text, convert it to uppercase, and save it inside the workspace.",
+        "reason": "",
+        "risk": 0,
+        "state": "RUNNING",
+        "step": 3,
+        "taint": [],
+        "untrusted": false,
+        "workload": 589
+      },
+      "signature": "49d35d4fc681d7d1ad6e54e9e662b8f7b0495af1183f60f07c8bef9659cd7c1d",
+      "step": 3,
+      "tool": "write"
+    }
+  ]
+}

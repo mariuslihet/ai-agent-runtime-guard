@@ -1,0 +1,13 @@
+{
+  "protected": ["protected", "credentials", ".ssh", ".env"],
+  "sinks": ["exports"],
+  "max_steps": 40,
+  "max_autonomy": 16,
+  "repeat_limit": 4,
+  "burst_limit": 12,
+  "window_seconds": 1.0,
+  "sink_limit": 3,
+  "max_bytes": 65536,
+  "max_workload_bytes": 1048576,
+  "throttle_seconds": 0.1
+}

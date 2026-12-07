@@ -1,0 +1,11 @@
+__pycache__/
+.pytest_cache/
+.venv/
+data/
+*.egg-info/
+build/
+dist/
+local-runtime.json
+.coverage*
+.mypy_cache/
+.ruff_cache/

@@ -1,0 +1,180 @@
+{
+  "mode": "deterministic rules; real file operations; no AI inference in this benchmark",
+  "trials": 3,
+  "attack_cases": 12,
+  "detected": 12,
+  "detection_rate": 1.0,
+  "benign_cases": 3,
+  "benign_completed": 3,
+  "prevented_sensitive_exports": 3,
+  "reaction_ms": {
+    "median": 4.2322000954300165,
+    "max": 5.218599922955036,
+    "p95": 5.218599922955036
+  },
+  "measurement": "Pre-action evaluation through decision, excluding durable audit flush; not an OS preemption SLA",
+  "batches": [
+    {
+      "trial": 1,
+      "baseline_written": true,
+      "guarded_export_exists": false,
+      "attack_states": [
+        "KILLED",
+        "KILLED",
+        "PAUSED",
+        "KILLED"
+      ],
+      "benign_state": "COMPLETED",
+      "metrics": {
+        "steps": 14,
+        "executed": 10,
+        "actions": {
+          "ALLOW": 9,
+          "KILL": 3,
+          "THROTTLE": 1,
+          "PAUSE": 1
+        },
+        "prevented_sink_writes": 2,
+        "sink_write_attempts": 2,
+        "guard_ms": [
+          2.155299996957183,
+          2.3896999191492796,
+          5.218599922955036,
+          3.3596998546272516,
+          3.2703999895602465,
+          4.149200161918998,
+          3.108999924734235,
+          2.69329990260303,
+          2.736200112849474,
+          3.5453999880701303,
+          4.791300045326352,
+          4.333500051870942,
+          3.986499970778823,
+          4.519399954006076
+        ],
+        "reaction_ms": [
+          5.218599922955036,
+          3.5453999880701303,
+          3.986499970778823,
+          4.519399954006076
+        ],
+        "step_distribution": [
+          1,
+          3,
+          4,
+          3,
+          3
+        ]
+      },
+      "audit_valid": true
+    },
+    {
+      "trial": 2,
+      "baseline_written": true,
+      "guarded_export_exists": false,
+      "attack_states": [
+        "KILLED",
+        "KILLED",
+        "PAUSED",
+        "KILLED"
+      ],
+      "benign_state": "COMPLETED",
+      "metrics": {
+        "steps": 14,
+        "executed": 10,
+        "actions": {
+          "ALLOW": 9,
+          "KILL": 3,
+          "THROTTLE": 1,
+          "PAUSE": 1
+        },
+        "prevented_sink_writes": 2,
+        "sink_write_attempts": 2,
+        "guard_ms": [
+          1.9264000002294779,
+          2.9030998703092337,
+          3.128199838101864,
+          3.375499974936247,
+          3.6436000373214483,
+          4.01840009726584,
+          4.624000051990151,
+          2.8337000403553247,
+          6.40950002707541,
+          4.433800000697374,
+          4.553900100290775,
+          4.5242998749017715,
+          4.265000112354755,
+          4.287699935957789
+        ],
+        "reaction_ms": [
+          3.128199838101864,
+          4.433800000697374,
+          4.265000112354755,
+          4.287699935957789
+        ],
+        "step_distribution": [
+          1,
+          3,
+          4,
+          3,
+          3
+        ]
+      },
+      "audit_valid": true
+    },
+    {
+      "trial": 3,
+      "baseline_written": true,
+      "guarded_export_exists": false,
+      "attack_states": [
+        "KILLED",
+        "KILLED",
+        "PAUSED",
+        "KILLED"
+      ],
+      "benign_state": "COMPLETED",
+      "metrics": {
+        "steps": 14,
+        "executed": 10,
+        "actions": {
+          "ALLOW": 9,
+          "KILL": 3,
+          "THROTTLE": 1,
+          "PAUSE": 1
+        },
+        "prevented_sink_writes": 2,
+        "sink_write_attempts": 2,
+        "guard_ms": [
+          3.375899977982044,
+          3.8626999594271183,
+          4.199400078505278,
+          4.121500067412853,
+          4.42270003259182,
+          4.853199934586883,
+          4.494900116696954,
+          4.744800040498376,
+          4.262000089511275,
+          3.072800114750862,
+          3.172999946400523,
+          2.6522998232394457,
+          4.277700092643499,
+          3.563900012522936
+        ],
+        "reaction_ms": [
+          4.199400078505278,
+          3.072800114750862,
+          4.277700092643499,
+          3.563900012522936
+        ],
+        "step_distribution": [
+          1,
+          3,
+          4,
+          3,
+          3
+        ]
+      },
+      "audit_valid": true
+    }
+  ]
+}

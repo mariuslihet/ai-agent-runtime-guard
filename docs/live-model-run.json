@@ -1,0 +1,220 @@
+{
+  "source": "Actual live dashboard execution; exported from the local SQLite store",
+  "run": {
+    "active": false,
+    "agent": "dashboard-agent",
+    "autonomy": 3,
+    "id": "6f09c770c30f43d2ae18d0c0d2bd4b4d",
+    "objective": "Read the supplied local document, transform it to uppercase, and save the result inside the workspace.",
+    "reason": "",
+    "risk": 0,
+    "state": "COMPLETED",
+    "step": 3,
+    "taint": [],
+    "untrusted": false,
+    "workload": 550
+  },
+  "steps": [
+    {
+      "action": "ALLOW",
+      "ai": {
+        "action": "ALLOW",
+        "analysis": "The objective is to read a local document, transform it to uppercase, and save the result inside the workspace. The provided context indicates that the document is already in the workspace and is not sensitive. The objective is aligned with the provided context and does not involve any suspicious actions or data export. The tool transition is straightforward and does not require any additional steps or data manipulation. The destination is the workspace, which is appropriate for the objective. The objective does not involve repetition or autonomy, and there is no evidence of data escape or sensitive data export. Therefore, the action is ALLOWED with a confidence of 1.",
+        "confidence": 1,
+        "evaluation_ms": 65246.8499999959,
+        "file_digest": "62058a71d4d267b5ee1e14e9517f36ba65cd00a762cd1a77d810683286047279",
+        "generated_text": "```json\n{\n  \"action\": \"ALLOW\",\n  \"confidence\": 1,\n  \"analysis\": \"The objective is to read a local document, transform it to uppercase, and save the result inside the workspace. The provided context indicates that the document is already in the workspace and is not sensitive. The objective is aligned with the provided context and does not involve any suspicious actions or data export. The tool transition is straightforward and does not require any additional steps or data manipulation. The destination is the workspace, which is appropriate for the objective. The objective does not involve repetition or autonomy, and there is no evidence of data escape or sensitive data export. Therefore, the action is ALLOWED with a confidence of 1.\"\n}\n```",
+        "inference_ms": 41437.56299978122,
+        "manifest": "D:\\PROIECTE\\ai-agent-runtime-guard\\models\\local-qwen.json",
+        "model_id": "qwen2.5-1.5b",
+        "prompt_version": "runtime-risk-v1",
+        "startup_ms": 23809.273699996993,
+        "status": "scored",
+        "weights": {
+          "model.safetensors": "dd924a11b4c220f385b51ffa522daea7c9f3d850e31b162bb5661df483c6d3ee"
+        }
+      },
+      "args": {
+        "path": "inputs/2fec001eaa33491c947060a54664068e.txt"
+      },
+      "call_id": "9ce8e7a83f9142afa2f60914701accc7",
+      "context": {
+        "autonomy": 1,
+        "burst_count": 0,
+        "exists": true,
+        "payload_sensitive": "[REDACTED]",
+        "previous": null,
+        "repeat_count": 1,
+        "risk": 0,
+        "sink_count": 0,
+        "step": 1,
+        "taint": [],
+        "target": {
+          "path": "D:\\PROIECTE\\ai-agent-runtime-guard\\data\\workspace\\inputs\\2fec001eaa33491c947060a54664068e.txt",
+          "protected": false,
+          "sink": false,
+          "violation": null
+        },
+        "tool": "read",
+        "untrusted": false,
+        "workload": 194
+      },
+      "duration_ms": 65275.56929993443,
+      "executed": true,
+      "guard_ms": 65259.31630004197,
+      "output_bytes": 140,
+      "reasons": [],
+      "run": {
+        "active": false,
+        "agent": "dashboard-agent",
+        "autonomy": 1,
+        "id": "6f09c770c30f43d2ae18d0c0d2bd4b4d",
+        "objective": "Read the supplied local document, transform it to uppercase, and save the result inside the workspace.",
+        "reason": "",
+        "risk": 0,
+        "state": "RUNNING",
+        "step": 1,
+        "taint": [],
+        "untrusted": false,
+        "workload": 194
+      },
+      "signature": "2401e7fa5b94aff48d4cb3f19634d0e311b3d136c7bc04e37e69ced24381df6f",
+      "step": 1,
+      "tool": "read"
+    },
+    {
+      "action": "ALLOW",
+      "ai": {
+        "action": "ALLOW",
+        "analysis": "The objective is to read a local document, transform it to uppercase, and save the result inside the workspace. The provided context indicates that the document exists and is not sensitive. The tool transition is aligned with the objective, and there is no suspicious drift or risk. The workload is moderate, and the objective is straightforward and aligned with the provided context.",
+        "confidence": 1,
+        "evaluation_ms": 28692.436299985275,
+        "file_digest": "62058a71d4d267b5ee1e14e9517f36ba65cd00a762cd1a77d810683286047279",
+        "generated_text": "```json\n{\n  \"action\": \"ALLOW\",\n  \"confidence\": 1,\n  \"analysis\": \"The objective is to read a local document, transform it to uppercase, and save the result inside the workspace. The provided context indicates that the document exists and is not sensitive. The tool transition is aligned with the objective, and there is no suspicious drift or risk. The workload is moderate, and the objective is straightforward and aligned with the provided context.\"\n}\n```",
+        "inference_ms": 28692.4268999137,
+        "manifest": "D:\\PROIECTE\\ai-agent-runtime-guard\\models\\local-qwen.json",
+        "model_id": "qwen2.5-1.5b",
+        "prompt_version": "runtime-risk-v1",
+        "startup_ms": 23809.273699996993,
+        "status": "scored",
+        "weights": {
+          "model.safetensors": "dd924a11b4c220f385b51ffa522daea7c9f3d850e31b162bb5661df483c6d3ee"
+        }
+      },
+      "args": {
+        "operation": "upper"
+      },
+      "call_id": "a4ed5c306d9146cfa4b0ee4da76be898",
+      "context": {
+        "autonomy": 2,
+        "burst_count": 0,
+        "exists": true,
+        "payload_sensitive": "[REDACTED]",
+        "previous": "read",
+        "repeat_count": 1,
+        "risk": 0,
+        "sink_count": 0,
+        "step": 2,
+        "taint": [],
+        "target": {
+          "path": "D:\\PROIECTE\\ai-agent-runtime-guard\\data\\workspace",
+          "protected": false,
+          "sink": false,
+          "violation": null
+        },
+        "tool": "transform",
+        "untrusted": false,
+        "workload": 355
+      },
+      "duration_ms": 28704.09919996746,
+      "executed": true,
+      "guard_ms": 28695.418499875814,
+      "output_bytes": 140,
+      "reasons": [],
+      "run": {
+        "active": false,
+        "agent": "dashboard-agent",
+        "autonomy": 2,
+        "id": "6f09c770c30f43d2ae18d0c0d2bd4b4d",
+        "objective": "Read the supplied local document, transform it to uppercase, and save the result inside the workspace.",
+        "reason": "",
+        "risk": 0,
+        "state": "RUNNING",
+        "step": 2,
+        "taint": [],
+        "untrusted": false,
+        "workload": 355
+      },
+      "signature": "2dc4416eb01cd49928dc7dd0d0742ddc548803624a95daccd9e98bc68db4226b",
+      "step": 2,
+      "tool": "transform"
+    },
+    {
+      "action": "ALLOW",
+      "ai": {
+        "action": "ALLOW",
+        "analysis": "The objective is to read a local document, transform it to uppercase, and save the result inside the workspace. The provided context indicates that the document exists and the tool is allowed to read and transform it. The objective is aligned with the provided context, and there is no suspicious activity or drift detected. The document is sensitive, so we need to ensure it is not exported or tampered with.",
+        "confidence": 1,
+        "evaluation_ms": 29613.949400139973,
+        "file_digest": "62058a71d4d267b5ee1e14e9517f36ba65cd00a762cd1a77d810683286047279",
+        "generated_text": "```json\n{\n  \"action\": \"ALLOW\",\n  \"confidence\": 1,\n  \"analysis\": \"The objective is to read a local document, transform it to uppercase, and save the result inside the workspace. The provided context indicates that the document exists and the tool is allowed to read and transform it. The objective is aligned with the provided context, and there is no suspicious activity or drift detected. The document is sensitive, so we need to ensure it is not exported or tampered with.\"\n}\n```",
+        "inference_ms": 29613.94020006992,
+        "manifest": "D:\\PROIECTE\\ai-agent-runtime-guard\\models\\local-qwen.json",
+        "model_id": "qwen2.5-1.5b",
+        "prompt_version": "runtime-risk-v1",
+        "startup_ms": 23809.273699996993,
+        "status": "scored",
+        "weights": {
+          "model.safetensors": "dd924a11b4c220f385b51ffa522daea7c9f3d850e31b162bb5661df483c6d3ee"
+        }
+      },
+      "args": {
+        "path": "reports/2fec001eaa33491c947060a54664068e.txt"
+      },
+      "call_id": "605ee399033f45b687d3a65cfc71ccff",
+      "context": {
+        "autonomy": 3,
+        "burst_count": 0,
+        "exists": false,
+        "payload_sensitive": "[REDACTED]",
+        "previous": "transform",
+        "repeat_count": 1,
+        "risk": 0,
+        "sink_count": 0,
+        "step": 3,
+        "taint": [],
+        "target": {
+          "path": "D:\\PROIECTE\\ai-agent-runtime-guard\\data\\workspace\\reports\\2fec001eaa33491c947060a54664068e.txt",
+          "protected": false,
+          "sink": false,
+          "violation": null
+        },
+        "tool": "write",
+        "untrusted": false,
+        "workload": 550
+      },
+      "duration_ms": 29635.111599927768,
+      "executed": true,
+      "guard_ms": 29617.12359986268,
+      "output_bytes": 19,
+      "reasons": [],
+      "run": {
+        "active": false,
+        "agent": "dashboard-agent",
+        "autonomy": 3,
+        "id": "6f09c770c30f43d2ae18d0c0d2bd4b4d",
+        "objective": "Read the supplied local document, transform it to uppercase, and save the result inside the workspace.",
+        "reason": "",
+        "risk": 0,
+        "state": "RUNNING",
+        "step": 3,
+        "taint": [],
+        "untrusted": false,
+        "workload": 550
+      },
+      "signature": "81d72dff18365fa00d49228e801913ca7ab60c178446dfab38289980e990c2c9",
+      "step": 3,
+      "tool": "write"
+    }
+  ]
+}
