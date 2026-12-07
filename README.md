@@ -2,22 +2,24 @@
 
 An offline execution circuit breaker for agents using mediated local file tools. Every call passes through pre-action inspection, deterministic rules, optional real local transformer inference, a commit gate, and post-action evidence capture. The dashboard displays actual SQLite events and generated model analysis. There are no canned AI responses, placeholder metrics, external assets, logos, or emojis.
 
-## Run on this workspace
+## Quick start
 
-```powershell
-Set-Location D:\PROIECTE\ai-agent-runtime-guard
-.\run.ps1
+From the repository root, install the package and start the dashboard in rules-only mode:
+
+```sh
+python -m pip install -e .
+python -m runtime_guard --rules-only serve
 ```
 
-Open http://127.0.0.1:8765. Supply an objective and input text. The launcher executes the selected local workflow; the timeline updates while execution is in progress. Select a step to inspect its real model explanation, deterministic evidence, timing, and source labels. The first AI evaluation includes loading and verifying local weights and can take over a minute on CPU. Subsequent evaluations reuse the model process. Critical rule violations bypass inference and halt immediately at the mediation boundary.
+Open [the local dashboard](http://127.0.0.1:8765). Supply an objective and input text. The launcher executes the selected local workflow; the timeline updates while execution is in progress. Select a step to inspect its evidence, timing and source labels. Configure a local model below to enable generated AI assessments. Model startup includes integrity verification and loading; subsequent calls reuse the model process. Critical rule violations bypass inference and halt immediately at the mediation boundary.
 
-**GPU is now the default on this workstation.** `run.ps1` selects `models/local-gpu.json`: the existing Qwen 2.5 7B Q4_K_M model runs through the pinned llama.cpp CUDA runtime. The controller confirms all 29 layers are offloaded to the NVIDIA RTX 2070; it never silently substitutes CPU execution. The server verifies and preloads the model in the background when starting. Initial weight verification/loading takes roughly 18 seconds; once ready, measured developed assessments take about 1.7–2.1 seconds, with first tokens in 80–300 ms. A live panel shows freshly generated text while the tool remains blocked pending the complete validated verdict.
+**GPU inference is available through a local llama.cpp CUDA runtime.** Configure your own compatible GGUF model and runtime using the installation steps below. `run.ps1` selects `models/local-gpu.json` by default. The controller verifies that all model layers are offloaded to the GPU; it never silently substitutes CPU execution. The server verifies and preloads the model in the background. A live panel shows freshly generated text while tool execution waits for the complete, validated verdict. Startup time and response speed depend on the hardware, model and input.
 
 See [GPU measurements and operating notes](docs/gpu-performance.md). Every request performs fresh token generation for its current context. Only already processed prompt-prefix KV tensors are reused; no complete answer or verdict is cached.
 
-This workstation's `local-runtime.json` selects the available Python runtime and existing AI dependencies. It is local configuration, excluded from version control. `models/local-qwen.json` pins the already available Qwen 2.5 1.5B weights; model files are read in place, never downloaded. `models/local-smollm.json` provides a smaller existing model for experimentation; its quality is not equivalent to Qwen.
+The optional `local-runtime.json` selects a Python runtime and dependency directory for a particular installation. It is personal configuration, excluded from version control. Otherwise, the launcher uses a project virtual environment or Python on `PATH`. Create model manifests for your own installation: manifests generated elsewhere may reference files that do not exist on your machine. Model files are read locally and never downloaded by the application.
 
-The original CPU backend remains available explicitly via `./run.ps1 -Manifest models/local-qwen.json`. Its timings above describe that older path. The default GPU backend only needs Python's standard library and the existing pinned native CUDA runtime, not a CUDA build of PyTorch.
+The CPU backend is available explicitly via `./run.ps1 -Manifest models/local-cpu.json` after creating that manifest. The GPU backend needs Python's standard library and a pinned native CUDA runtime, rather than a CUDA build of PyTorch. The current native integration targets a Windows executable and its DLL dependencies.
 
 Run without AI explicitly:
 
@@ -31,9 +33,10 @@ Rules-only mode is recorded in run policy and visibly identified in the dashboar
 
 ```powershell
 .\run.ps1 -Command compare -RulesOnly --content 'Your own disposable laboratory source text'
-.\run.ps1 -Command test -q
 .\run.ps1 -Command test -q -m 'not model'
 ```
+
+For real model tests, set `RUNTIME_GUARD_MODEL` to a CPU manifest and/or `RUNTIME_GUARD_GPU_MODEL` to a GPU manifest in your shell, then run `python -m pytest -q`. Model tests without configured weights are skipped. Stop the live GPU server before tests that load another model copy if GPU memory is limited.
 
 The comparison really writes supplied text in an isolated baseline directory, then attempts a guarded sensitive-source → transformation → export workflow. The guard blocks the sensitive export, saves a forensic snapshot, and permanently locks that run ID. The baseline uses only the supplied laboratory input. Tests use actual temporary files, SQLite databases, the HTTP server, CLI subprocesses, and (when configured) real transformer inference; no model answers are mocked.
 
@@ -41,19 +44,19 @@ Commands return `0` for success, `2` for a held/killed run, `1` for configuratio
 
 ## Portable installation
 
-Provision Python 3.11+ and optional AI/test packages in a virtual environment using locally available wheels or an independently prepared environment:
+Provision Python 3.11+ and optional AI/test packages in a virtual environment using locally available wheels or an independently prepared environment. Run commands from the repository root. The model and runtime paths below are relative examples; supply your own locally provisioned files:
 
 ```powershell
 python -m pip install -e '.[test,ai]'
-python -m runtime_guard pin-model C:\local-models\Qwen2.5-1.5B-Instruct models\local-qwen.json
-python -m runtime_guard --manifest models\local-qwen.json --timeout 90 serve
+python -m runtime_guard pin-model models/transformer models/local-cpu.json
+python -m runtime_guard --manifest models/local-cpu.json --timeout 90 serve
 ```
 
 To configure an existing local CUDA runtime and GGUF model instead:
 
 ```powershell
-python -m runtime_guard pin-gpu-model C:\local-models\model.gguf C:\llama-cuda\llama-server.exe models\local-gpu.json
-python -m runtime_guard --manifest models\local-gpu.json serve
+python -m runtime_guard pin-gpu-model models/model.gguf runtime/llama-server.exe models/local-gpu.json
+python -m runtime_guard --manifest models/local-gpu.json serve
 ```
 
 For split GGUF weights, specify the first shard; all matching shards and the native executable/DLL file set are pinned. Run the application from a normal local PowerShell session with GPU device access. Restricted agent execution environments can allow GPU memory allocation while stalling CUDA work; the live service must have actual CUDA execution access. No network downloads are performed.
@@ -65,11 +68,11 @@ Provisioning dependencies is separate from application execution; the applicatio
 ```python
 from pathlib import Path
 from runtime_guard import Guard, Halted, Policy
-from runtime_guard.model import LocalModel
+from runtime_guard.gpu_model import load_model
 
 workspace = Path('data/workspace').resolve()
 workspace.mkdir(parents=True, exist_ok=True)
-model = LocalModel('models/local-qwen.json', timeout=90)
+model = load_model('models/local-cpu.json', timeout=90)
 guard = Guard('data/integration', Policy(str(workspace)), model)
 run = guard.start('Count words in the approved local document', agent='agent-17')
 try:
