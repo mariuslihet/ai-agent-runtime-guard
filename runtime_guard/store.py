@@ -21,7 +21,10 @@ def uid():
 def redact(value, secrets=()):
     if isinstance(value, dict):
         return {
-            k: "[REDACTED]"
+            k: v
+            if k == "first_token_ms"
+            and (v is None or type(v) in {int, float} and 0 <= v <= 3600000)
+            else "[REDACTED]"
             if re.search(r"secret|password|token|credential|payload|content", k, re.I)
             else redact(v, secrets)
             for k, v in value.items()

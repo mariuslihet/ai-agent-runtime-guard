@@ -1,20 +1,49 @@
 """Loopback-only dashboard. Same-origin authenticated mutations; no remote assets."""
 
-import hmac
 import dataclasses
-from functools import partial
+import hmac
 import json
 import secrets
 import threading
+from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, cast
-from urllib.parse import urlsplit, parse_qs
+from urllib.parse import parse_qs, urlsplit
 
 from .engine import Halted
-from .scenarios import SCENARIOS, launch
-from .workflows import launch_custom, continue_run, validate_steps
+from .investigation import (
+    add_run_note,
+    export_template,
+    import_template,
+    restore_template,
+    run_annotations,
+    search_evidence,
+    set_run_tags,
+    set_triage,
+    template_history,
+    triage_view,
+)
+from .library import (
+    compare_runs,
+    incidents,
+    review_incident,
+    run_template,
+    save_template,
+    selected_template,
+    templates,
+)
+from .operations import controls_view, performance, quarantine, simulate
 from .reports import incident_report, report_csv
+from .scenarios import SCENARIOS, launch
+from .workflows import continue_run, launch_custom, validate_steps
+from .workbench import (
+    compare_group,
+    rule_frequencies,
+    save_bookmark,
+    timeline,
+    validate_plan,
+)
 
 
 def make_server(guard, host="127.0.0.1", port=8765):
@@ -25,6 +54,16 @@ def make_server(guard, host="127.0.0.1", port=8765):
     job_lock = threading.Lock()
     page = Path(__file__).with_name("dashboard.html").read_text(encoding="utf-8")
     features = Path(__file__).with_name("features.js").read_text(encoding="utf-8")
+    operations_script = (
+        Path(__file__).with_name("operations.js").read_text(encoding="utf-8")
+    )
+    library_script = Path(__file__).with_name("library.js").read_text(encoding="utf-8")
+    investigation_script = (
+        Path(__file__).with_name("investigation.js").read_text(encoding="utf-8")
+    )
+    workbench_script = (
+        Path(__file__).with_name("workbench.js").read_text(encoding="utf-8")
+    )
     # One launcher at a time bounds local inference and mutable fixture work.
     launch_lock = threading.Lock()
 
@@ -92,6 +131,20 @@ def make_server(guard, host="127.0.0.1", port=8765):
                 return self.send(page.replace("__SESSION_TOKEN__", token), html=True)
             if self.path == "/features.js":
                 return self.send(features, mime="text/javascript; charset=utf-8")
+            if self.path == "/operations.js":
+                return self.send(
+                    operations_script, mime="text/javascript; charset=utf-8"
+                )
+            if self.path == "/library.js":
+                return self.send(library_script, mime="text/javascript; charset=utf-8")
+            if self.path == "/investigation.js":
+                return self.send(
+                    investigation_script, mime="text/javascript; charset=utf-8"
+                )
+            if self.path == "/workbench.js":
+                return self.send(
+                    workbench_script, mime="text/javascript; charset=utf-8"
+                )
             if self.headers.get("X-Guard-Token") != token:
                 return self.send({"error": "Session token required"}, 403)
             if self.path == "/api/state":
@@ -117,6 +170,32 @@ def make_server(guard, host="127.0.0.1", port=8765):
                         },
                     }
                 )
+            if self.path == "/api/controls":
+                try:
+                    return self.send({"controls": controls_view(guard)})
+                except ValueError:
+                    return self.send(
+                        {
+                            "error": "Audit verification must pass before reading controls"
+                        },
+                        409,
+                    )
+            if self.path in {"/api/templates", "/api/incidents"}:
+                try:
+                    return self.send(
+                        {"templates": templates(guard)}
+                        if self.path == "/api/templates"
+                        else {"incidents": incidents(guard)}
+                    )
+                except ValueError as exc:
+                    return self.send({"error": str(exc)}, 409)
+            if self.path.startswith("/api/performance/"):
+                try:
+                    return self.send(
+                        performance(guard, self.path.removeprefix("/api/performance/"))
+                    )
+                except ValueError as exc:
+                    return self.send({"error": str(exc)}, 400)
             if self.path.startswith("/api/report/"):
                 parsed = urlsplit(self.path)
                 run_id = parsed.path.removeprefix("/api/report/")
@@ -179,6 +258,168 @@ def make_server(guard, host="127.0.0.1", port=8765):
                 body = json.loads(raw)
                 if not isinstance(body, dict):
                     raise ValueError("JSON object required")
+                if self.path == "/api/validate-plan":
+                    return self.send(validate_plan(guard, body.get("steps")))
+                if self.path == "/api/group-comparison":
+                    return self.send(compare_group(guard, body.get("run_ids")))
+                if self.path == "/api/rule-frequencies":
+                    return self.send(rule_frequencies(guard, body.get("run_id", "")))
+                if self.path == "/api/timeline":
+                    return self.send(
+                        timeline(
+                            guard,
+                            body.get("run_id"),
+                            body.get("query", ""),
+                            body.get("kind", ""),
+                            body.get("offset", 0),
+                            body.get("limit", 25),
+                            body.get("through_seq", 0),
+                        )
+                    )
+                if self.path == "/api/bookmark":
+                    return self.send(
+                        save_bookmark(
+                            guard,
+                            body.get("run_id"),
+                            body.get("event_id"),
+                            body.get("operator"),
+                            body.get("note"),
+                            body.get("active"),
+                            body.get("expected_revision"),
+                        )
+                    )
+                if self.path == "/api/template-history":
+                    return self.send(
+                        {"versions": template_history(guard, body.get("template_id"))}
+                    )
+                if self.path == "/api/template-restore":
+                    return self.send(
+                        restore_template(
+                            guard,
+                            body.get("template_id"),
+                            body.get("version"),
+                            body.get("expected_version"),
+                            body.get("operator"),
+                        ),
+                        201,
+                    )
+                if self.path == "/api/template-export":
+                    return self.send(
+                        export_template(
+                            guard, body.get("template_id"), body.get("version")
+                        )
+                    )
+                if self.path == "/api/template-import":
+                    return self.send(
+                        import_template(
+                            guard, body.get("document"), body.get("operator")
+                        ),
+                        201,
+                    )
+                if self.path == "/api/annotations":
+                    return self.send(run_annotations(guard, body.get("run_id")))
+                if self.path == "/api/run-note":
+                    return self.send(
+                        add_run_note(
+                            guard,
+                            body.get("run_id"),
+                            body.get("operator"),
+                            body.get("note"),
+                        ),
+                        201,
+                    )
+                if self.path == "/api/run-tags":
+                    return self.send(
+                        set_run_tags(
+                            guard,
+                            body.get("run_id"),
+                            body.get("operator"),
+                            body.get("tags"),
+                            body.get("expected_revision"),
+                        )
+                    )
+                if self.path == "/api/triage-list":
+                    return self.send({"incidents": triage_view(guard)})
+                if self.path == "/api/incident-triage":
+                    return self.send(
+                        set_triage(
+                            guard,
+                            body.get("trigger_id"),
+                            body.get("operator"),
+                            body.get("owner"),
+                            body.get("priority"),
+                            body.get("expected_revision"),
+                        )
+                    )
+                if self.path == "/api/evidence-search":
+                    return self.send(
+                        search_evidence(
+                            guard,
+                            body.get("query"),
+                            body.get("kind", ""),
+                            body.get("run_id", ""),
+                            body.get("limit", 100),
+                        )
+                    )
+                if self.path == "/api/templates":
+                    return self.send(
+                        save_template(
+                            guard,
+                            body.get("name"),
+                            body.get("objective"),
+                            body.get("steps"),
+                            body.get("operator"),
+                            body.get("template_id"),
+                            body.get("expected_version"),
+                        ),
+                        201,
+                    )
+                if self.path == "/api/template-run":
+                    definition = selected_template(
+                        guard, body.get("template_id"), body.get("version")
+                    )
+                    content = body.get("content")
+                    if (
+                        not isinstance(content, str)
+                        or not content
+                        or len(content.encode()) > guard.policy.max_bytes
+                    ):
+                        raise ValueError(
+                            "Supply new source text within the input bound"
+                        )
+                    job_id = submit(partial(run_template, guard, definition, content))
+                    return (
+                        self.send({"job_id": job_id}, 202)
+                        if job_id
+                        else self.send({"error": "A workflow is already active"}, 409)
+                    )
+                if self.path == "/api/compare":
+                    return self.send(
+                        compare_runs(guard, body.get("left"), body.get("right"))
+                    )
+                if self.path == "/api/incident-review":
+                    return self.send(
+                        review_incident(
+                            guard,
+                            body.get("trigger_id"),
+                            body.get("operator"),
+                            body.get("note"),
+                        )
+                    )
+                if self.path == "/api/simulate":
+                    return self.send(
+                        simulate(guard, body.get("run_id"), body.get("overrides"))
+                    )
+                if self.path == "/api/quarantine":
+                    return self.send(
+                        quarantine(
+                            guard,
+                            body.get("scope"),
+                            body.get("target"),
+                            body.get("operator"),
+                            body.get("reason"),
+                        )
+                    )
                 if self.path in {"/api/custom", "/api/continue"}:
                     steps = validate_steps(body.get("steps"), guard.policy.max_steps)
                     if self.path == "/api/custom":

@@ -115,6 +115,53 @@ Use the dashboard controls to halt an already running dashboard process. A separ
 
 Pass `--policy policy.example.json` before the subcommand to change operational limits. Source/sink inspection is deterministic for the same policy and path. Time-sensitive rate decisions are captured in replay contexts. Replay recomputes deterministic rules from those contexts; it does not rerun inference, reproduce scheduling, or commit side effects.
 
+## Operations console
+
+**Agent and tool quarantine** applies persistent containment with an operator name and reason. Agent quarantine stops matching active runs and blocks future runs for that identity. Tool quarantine blocks subsequent commits of the selected tool across runs. The console lists recorded containment controls and their attribution. These controls cannot be lifted through ordinary clearance, and killed run IDs remain permanently stopped.
+
+**Compare rule thresholds** evaluates a recorded run using candidate step, autonomy and repetition limits. It shows recorded decisions, current deterministic decisions, candidate decisions and the rules responsible for changes. The comparison does not execute tools, call the model, append audit events or update the active policy. Source/sink classification, observed counts and taint are taken from the recorded contexts.
+
+**Run performance** separates full guard evaluation, model inference, first-token latency, guard overhead and tool/persistence work. Measurements come from verified step records. Missing measurements remain empty; rules-only calls do not invent AI timings. Observed medians and p95 values include sample counts and are descriptive measurements rather than latency guarantees.
+
+## Workflow library and incident review
+
+**Workflow templates** save named, versioned instructions from the custom builder. File actions use `$input` and `$output` placeholders; source text, concrete paths and model answers are not saved as part of a template. Supply new source text on every launch. Each launch creates a new run and generates fresh assessments through the configured evaluator. Loading a template into the editor clears the previous source field. Saving records an attributed audit event; concurrent stale-version saves are rejected.
+
+**Compare runs** aligns two recorded timelines by step position and shows action, operation, provenance, execution and rule differences alongside measured guard and inference timings. It reads verified evidence without executing tools or calling the model. Generated filenames alone do not count as a decision difference, and the comparison is descriptive rather than a causal experiment.
+
+**Incident inbox** lists pause and kill events, links to forensic evidence and filters incidents by review status. Record a reviewer and note to mark an incident reviewed, with additional notes retained in audit history. Review never resumes a run, removes source labels or lifts quarantine. Existing clearance requirements continue to apply.
+
+## Workflow editing and investigation tools
+
+Ten additional features extend the dashboard:
+
+| Feature | Use |
+|---|---|
+| Reorder actions | Move actions up or down in the custom and continuation builders; numbering follows the current order. |
+| Duplicate actions | Copy a selected action and its arguments immediately after the original, within the 40-action bound. |
+| Undo and redo | Reverse or reapply action additions, removals, argument edits, duplication, reordering and template loads. The builder retains up to 100 changes in memory; source text is excluded. |
+| Template history | Inspect every recorded version, its instructions, author and save time. |
+| Template restoration | Copy a historical definition into a new latest version with operator attribution and stale-version protection. |
+| Portable template exchange | Export a selected version as JSON; import JSON text or a local file as a new template identity. Imports validate the schema and allowed actions, reject source/answer fields and require placeholder paths. |
+| Run notes | Append attributed investigation notes from the selected run toolbar, with known-secret redaction and persistent history. |
+| Run tags | Maintain up to ten normalized tags per run, with attributed revision history and conflict detection. Tags are searchable in the audit evidence. |
+| Incident assignment and priority | Set an owner and low/normal/high/urgent priority, filter by owner or priority, and see higher priorities first. Assignment sends no notifications and grants no clearance. |
+| Evidence search | Search verified, redacted audit events across runs, filter by event kind or run, and open the matching run. Results include bounded excerpts and a total match count; at most 100 are displayed. |
+
+Editing instructions, importing, restoring, annotating, assigning and searching do not execute workflow tools or invoke the model. New launches still require current source text and produce fresh guarded assessments through the configured evaluator. Notes, tags and assignment changes never resume runs, remove labels or lift quarantine. Investigation metadata is included in existing JSON incident exports through the run's audit events. Review attribution remains a local operator label rather than authenticated enterprise identity.
+
+## Investigation workspace and instruction checks
+
+Open **Investigation workspace** from a run's toolbar to browse verified redacted audit events. Search within the run, filter by event kind, and choose 10, 25, 50 or 100 events per page. Pages retain an audit snapshot so later events do not shift page boundaries; use **Refresh audit snapshot** to include new evidence. Bookmark metadata always reflects its latest recorded state.
+
+**Evidence bookmarks** pin original events with an editor and optional note. Find the original evidence directly, update a note, or remove a bookmark from the saved list. Every change keeps its audit history and uses a revision check to reject stale edits. Original events and run containment remain intact. Bookmarks are shared local investigation metadata, not private user collections.
+
+**Compare run group** displays actual call counts, executed/blocked totals, rule reasons, and measured median guard/inference times for two to eight selected runs. It is descriptive: inputs and policies can differ, and missing model timings remain empty. It never launches tools or inference.
+
+**Rule frequencies** counts each recorded rule once per call, across all runs or one selected run. Intervention events are not counted again. Reports show affected runs and blocked calls. Several rules may match the same call, so these counts do not measure false-positive rates or model accuracy.
+
+The custom builder's **Check workflow instructions** inspects action structure, data ordering, conservative sensitive/untrusted provenance, path classification and planned autonomy. It reads no source text and creates no files, model responses or audit events. Concrete paths may require filesystem metadata inspection. Warnings are advisory instruction findings; actual execution still evaluates current input, controls, filesystem state, rate limits and the local model. A checkpoint does not reset planned autonomy.
+
 ## Engineering evidence
 
 - [Architecture and threat model](docs/architecture.md)

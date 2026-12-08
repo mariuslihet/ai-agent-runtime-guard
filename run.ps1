@@ -23,8 +23,14 @@ $env:PYTHONPATH = (@($PSScriptRoot, $dependencies, $env:PYTHONPATH) | Where-Obje
 $env:HF_HUB_OFFLINE = '1'
 $env:TRANSFORMERS_OFFLINE = '1'
 if ($Command -eq 'test') {
-    if (Test-Path -LiteralPath 'models/local-qwen.json') { $env:RUNTIME_GUARD_MODEL = (Resolve-Path -LiteralPath 'models/local-qwen.json').Path }
-    if (Test-Path -LiteralPath 'models/local-gpu.json') { $env:RUNTIME_GUARD_GPU_MODEL = (Resolve-Path -LiteralPath 'models/local-gpu.json').Path }
+    if ((-not $env:RUNTIME_GUARD_MODEL) -and (Test-Path -LiteralPath 'models/local-qwen.json')) {
+        $cpuModelConfig = Get-Content -LiteralPath 'models/local-qwen.json' -Raw | ConvertFrom-Json
+        if (Test-Path -LiteralPath $cpuModelConfig.directory) { $env:RUNTIME_GUARD_MODEL = (Resolve-Path -LiteralPath 'models/local-qwen.json').Path }
+    }
+    if ((-not $env:RUNTIME_GUARD_GPU_MODEL) -and (Test-Path -LiteralPath 'models/local-gpu.json')) {
+        $gpuModelConfig = Get-Content -LiteralPath 'models/local-gpu.json' -Raw | ConvertFrom-Json
+        if ((Test-Path -LiteralPath $gpuModelConfig.model) -and (Test-Path -LiteralPath $gpuModelConfig.runtime)) { $env:RUNTIME_GUARD_GPU_MODEL = (Resolve-Path -LiteralPath 'models/local-gpu.json').Path }
+    }
     & $pythonPath -m pytest @Arguments
 } else {
     $cliArguments = @('-m', 'runtime_guard')

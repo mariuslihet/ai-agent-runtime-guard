@@ -7,34 +7,51 @@
   document.head.append(style);
 
   function composer(container, continuation=false) {
-    const list=document.createElement('div'),add=document.createElement('button');
-    add.type='button';add.className='button';add.textContent='Add action';container.append(list,add);
-    const rows=[];
-    function addRow() {
+    const list=document.createElement('div'),controls=document.createElement('div');
+    const add=document.createElement('button'),undo=document.createElement('button'),redo=document.createElement('button');
+    for(const [button,label] of [[add,'Add action'],[undo,'Undo action edit'],[redo,'Redo action edit']]){button.type='button';button.className='button';button.textContent=label;controls.append(button);}
+    controls.style.cssText='display:flex;gap:8px;flex-wrap:wrap';container.append(list,controls);
+    const rows=[];let history=[[]],cursor=0,restoring=false;
+    function snapshot(){return rows.map(({select,field})=>({tool:select.value,args:select.value==='checkpoint'?{}:select.value==='transform'?{operation:field.firstChild.value}:{path:field.firstChild.value}}));}
+    function refresh(){rows.forEach((entry,index)=>{entry.label.textContent='Action '+(index+1);entry.select.setAttribute('aria-label','Tool for action '+(index+1));entry.up.disabled=index===0;entry.down.disabled=index===rows.length-1;entry.duplicate.disabled=rows.length>=40;list.append(entry.row);});undo.disabled=cursor===0;redo.disabled=cursor===history.length-1;add.disabled=rows.length>=40;}
+    function remember(){if(restoring)return;const state=snapshot();if(JSON.stringify(state)===JSON.stringify(history[cursor]))return;history=history.slice(0,cursor+1);history.push(state);if(history.length>101)history.shift();cursor=history.length-1;refresh();}
+    function addRow(step=null,index=rows.length){
       if(rows.length>=40){showMessage('A workflow can contain at most 40 actions.');return;}
       const row=document.createElement('div');row.className='action-row';
-      const label=document.createElement('label');label.className='field';label.textContent='Action '+(rows.length+1);
-      const select=document.createElement('select');select.setAttribute('aria-label','Tool for action '+(rows.length+1));
-      Object.entries(tools).forEach(([value,text])=>select.add(new Option(text,value)));
-      const field=document.createElement('div');
-      const remove=document.createElement('button');remove.type='button';remove.className='button';remove.textContent='Remove action';
-      row.append(label,select,field,remove);list.append(row);
-      const entry={row,select,field};rows.push(entry);
+      const label=document.createElement('label');label.className='field';
+      const select=document.createElement('select');Object.entries(tools).forEach(([value,text])=>select.add(new Option(text,value)));
+      const field=document.createElement('div'),buttons=document.createElement('div');buttons.style.cssText='display:flex;gap:7px;flex-wrap:wrap';
+      const up=document.createElement('button'),down=document.createElement('button'),duplicate=document.createElement('button'),remove=document.createElement('button');
+      for(const [button,title] of [[up,'Move up'],[down,'Move down'],[duplicate,'Duplicate action'],[remove,'Remove action']]){button.type='button';button.className='button';button.textContent=title;buttons.append(button);}
+      row.append(label,select,field,buttons);const entry={row,label,select,field,up,down,duplicate};rows.splice(index,0,entry);
       function update(){field.replaceChildren();if(select.value==='checkpoint')return;let input;
         if(select.value==='transform'){input=document.createElement('select');Object.entries(operations).forEach(([value,text])=>input.add(new Option(text,value)));input.setAttribute('aria-label','Transformation');}
         else{input=document.createElement('input');input.maxLength=1024;input.required=true;input.setAttribute('aria-label','Workspace path');input.placeholder=continuation?'Explicit workspace path':'Workspace path, $input or $output';input.value=continuation?'':(['write','export'].includes(select.value)?'$output':'$input');}
-        field.append(input);
+        input.onchange=remember;field.append(input);
       }
-      select.onchange=update;update();remove.onclick=()=>{rows.splice(rows.indexOf(entry),1);row.remove();};
+      if(step)select.value=step.tool;update();if(step&&field.firstChild)field.firstChild.value=step.args.operation||step.args.path||'';
+      select.onchange=()=>{update();remember();};
+      remove.onclick=()=>{rows.splice(rows.indexOf(entry),1);row.remove();remember();};
+      function move(delta){remember();const old=rows.indexOf(entry),next=old+delta;if(next<0||next>=rows.length)return;rows.splice(old,1);rows.splice(next,0,entry);remember();}
+      up.onclick=()=>move(-1);down.onclick=()=>move(1);duplicate.onclick=()=>{remember();addRow(snapshot()[rows.indexOf(entry)],rows.indexOf(entry)+1);};
+      refresh();remember();
     }
-    add.onclick=addRow;
-    return {add:addRow,read(){if(!rows.length)throw Error('Add at least one action.');return rows.map(({select,field})=>({tool:select.value,args:select.value==='checkpoint'?{}:select.value==='transform'?{operation:field.firstChild.value}:{path:field.firstChild.value.trim()}}));}};
+    function load(steps){restoring=true;list.replaceChildren();rows.splice(0);steps.forEach(step=>addRow(step));restoring=false;refresh();}
+    add.onclick=()=>{remember();addRow();};undo.onclick=()=>{remember();if(cursor>0){cursor--;load(history[cursor]);}};redo.onclick=()=>{if(cursor<history.length-1){cursor++;load(history[cursor]);}};
+    refresh();
+    return {add:()=>addRow(),load(steps){remember();load(steps);remember();},read(){if(!rows.length)throw Error('Add at least one action.');return snapshot().map(step=>step.args.path?{...step,args:{path:step.args.path.trim()}}:step);}};
   }
 
   $('scenario').add(new Option('Custom workflow','custom'));
   const editor=document.createElement('div');editor.id='custom-editor';editor.hidden=true;
   const note=document.createElement('p');note.className='feature-note';note.textContent='$input uses your source text file. $output creates a unique internal report. All paths and actions pass through the guard.';editor.append(note);
   $('content').after(editor);const builder=composer(editor);
+  let templateOrigin=null;
+  const saveTemplate=document.createElement('button');saveTemplate.type='button';saveTemplate.className='button';saveTemplate.textContent='Save workflow template';editor.append(saveTemplate);
+  saveTemplate.onclick=()=>{try{document.dispatchEvent(new CustomEvent('runtime-template-draft',{detail:{objective:$('objective').value,steps:builder.read(),origin:templateOrigin}}));}catch(error){showMessage(error.message);}};
+  const checkPlan=document.createElement('button');checkPlan.type='button';checkPlan.className='button';checkPlan.textContent='Check workflow instructions';editor.append(checkPlan);
+  checkPlan.onclick=()=>{try{document.dispatchEvent(new CustomEvent('runtime-check-plan',{detail:{steps:builder.read()}}));}catch(error){showMessage(error.message);}};
+  document.addEventListener('runtime-load-template',event=>{const template=event.detail;$('scenario').value='custom';editor.hidden=false;builder.load(template.steps);$('objective').value=template.objective;$('content').value='';templateOrigin={id:template.id,version:template.version};showMessage('Template loaded into the editor. Supply current source text before execution.');});
   $('scenario').addEventListener('change',()=>{editor.hidden=$('scenario').value!=='custom';if(!editor.hidden&&!editor.querySelector('.action-row'))builder.add();});
   const originalSubmit=$('launch-form').onsubmit;
   let knownRunIds=new Set(),priorRunIds=new Set(),awaitingNewRun=false;

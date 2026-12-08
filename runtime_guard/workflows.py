@@ -70,7 +70,9 @@ def execute_plan(guard, run_id, steps, complete=True):
     }
 
 
-def launch_custom(guard, objective, content, steps, agent="dashboard-agent"):
+def launch_custom(
+    guard, objective, content, steps, agent="dashboard-agent", template_ref=None
+):
     steps = validate_steps(steps, guard.policy.max_steps)
     if not isinstance(objective, str) or not objective.strip() or len(objective) > 4000:
         raise ValueError("Supply an objective of at most 4000 characters")
@@ -100,7 +102,12 @@ def launch_custom(guard, objective, content, steps, agent="dashboard-agent"):
     guard._record(
         guard.runs[run_id],
         "workflow_plan",
-        {"steps": resolved, "input_path": source, "output_path": output},
+        {
+            "steps": resolved,
+            "input_path": source,
+            "output_path": output,
+            **({"template": template_ref} if template_ref else {}),
+        },
     )
     return {
         **execute_plan(guard, run_id, resolved),

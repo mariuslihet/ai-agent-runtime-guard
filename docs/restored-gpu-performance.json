@@ -1,0 +1,88 @@
+{
+  "run_id": "a77c622428744800aea1ec35747f3c86",
+  "rows": [
+    {
+      "step": 1,
+      "tool": "read",
+      "action": "ALLOW",
+      "executed": true,
+      "guard_ms": 2332.733499999904,
+      "guard_overhead_ms": 21.64489999995567,
+      "inference_ms": 2311.0117000001082,
+      "first_token_ms": 444.0903999998227,
+      "evaluation_ms": 2311.088599999948,
+      "backend": "llama-cuda",
+      "model_status": "scored",
+      "duration_ms": 2366.8806000000586,
+      "tool_and_persistence_ms": 34.14710000015475
+    },
+    {
+      "step": 2,
+      "tool": "transform",
+      "action": "ALLOW",
+      "executed": true,
+      "guard_ms": 1951.4548000001923,
+      "guard_overhead_ms": 2.611300000353367,
+      "inference_ms": 1948.8140999997086,
+      "first_token_ms": 119.92719999989276,
+      "evaluation_ms": 1948.843499999839,
+      "backend": "llama-cuda",
+      "model_status": "scored",
+      "duration_ms": 1965.7821000000695,
+      "tool_and_persistence_ms": 14.327299999877141
+    },
+    {
+      "step": 3,
+      "tool": "write",
+      "action": "ALLOW",
+      "executed": true,
+      "guard_ms": 1816.6798000002018,
+      "guard_overhead_ms": 2.8351000005386595,
+      "inference_ms": 1813.8183999999455,
+      "first_token_ms": 147.07789999965826,
+      "evaluation_ms": 1813.8446999996631,
+      "backend": "llama-cuda",
+      "model_status": "scored",
+      "duration_ms": 1838.1388000002516,
+      "tool_and_persistence_ms": 21.459000000049855
+    }
+  ],
+  "summary": {
+    "guard_ms": {
+      "count": 3,
+      "min_ms": 1816.6798000002018,
+      "median_ms": 1951.4548000001923,
+      "p95_ms": 2332.733499999904,
+      "max_ms": 2332.733499999904
+    },
+    "inference_ms": {
+      "count": 3,
+      "min_ms": 1813.8183999999455,
+      "median_ms": 1948.8140999997086,
+      "p95_ms": 2311.0117000001082,
+      "max_ms": 2311.0117000001082
+    },
+    "first_token_ms": {
+      "count": 3,
+      "min_ms": 119.92719999989276,
+      "median_ms": 147.07789999965826,
+      "p95_ms": 444.0903999998227,
+      "max_ms": 444.0903999998227
+    },
+    "guard_overhead_ms": {
+      "count": 3,
+      "min_ms": 2.611300000353367,
+      "median_ms": 2.8351000005386595,
+      "p95_ms": 21.64489999995567,
+      "max_ms": 21.64489999995567
+    },
+    "tool_and_persistence_ms": {
+      "count": 3,
+      "min_ms": 14.327299999877141,
+      "median_ms": 21.459000000049855,
+      "p95_ms": 34.14710000015475,
+      "max_ms": 34.14710000015475
+    }
+  },
+  "note": "Observed samples; guard overhead excludes model evaluation. Tool/persistence time excludes the final audit flush. Small-sample p95 is not a service-level guarantee."
+}
