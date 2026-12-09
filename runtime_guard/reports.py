@@ -14,6 +14,13 @@ def _incident_report(guard, run_id):
     if not integrity["valid"]:
         raise ValueError("Cannot export an unverified audit history")
     events = guard.store.events(run_id)
+    events += [
+        event
+        for event in guard.store.events()
+        if event["kind"] == "incident_batch_reviewed"
+        and any(review["run_id"] == run_id for review in event["body"]["reviews"])
+    ]
+    events.sort(key=lambda event: event["seq"])
     if not events:
         raise KeyError("Unknown run")
     run = next(e["body"]["run"] for e in reversed(events) if "run" in e["body"])

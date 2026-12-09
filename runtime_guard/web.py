@@ -12,6 +12,20 @@ from typing import Any, cast
 from urllib.parse import parse_qs, urlsplit
 
 from .engine import Halted
+from .pipeline import capabilities, pipeline_document, run_pipeline
+from .toolbox import run_navigator, transform_catalog
+from .authoring import run_brief, workflow_document
+from .insights import daily_trends, relaunch_plan, reusable_plan
+from .casework import (
+    batch_review,
+    case_markdown,
+    case_report,
+    cases,
+    health,
+    organize_template,
+    save_case,
+    template_diff,
+)
 from .investigation import (
     add_run_note,
     export_template,
@@ -32,6 +46,7 @@ from .library import (
     save_template,
     selected_template,
     templates,
+    verified,
 )
 from .operations import controls_view, performance, quarantine, simulate
 from .reports import incident_report, report_csv
@@ -64,6 +79,16 @@ def make_server(guard, host="127.0.0.1", port=8765):
     workbench_script = (
         Path(__file__).with_name("workbench.js").read_text(encoding="utf-8")
     )
+    casework_script = (
+        Path(__file__).with_name("casework.js").read_text(encoding="utf-8")
+    )
+    insights_script = (
+        Path(__file__).with_name("insights.js").read_text(encoding="utf-8")
+    )
+    authoring_script = (
+        Path(__file__).with_name("authoring.js").read_text(encoding="utf-8")
+    )
+    toolbox_script = Path(__file__).with_name("toolbox.js").read_text(encoding="utf-8")
     # One launcher at a time bounds local inference and mutable fixture work.
     launch_lock = threading.Lock()
 
@@ -145,6 +170,16 @@ def make_server(guard, host="127.0.0.1", port=8765):
                 return self.send(
                     workbench_script, mime="text/javascript; charset=utf-8"
                 )
+            if self.path == "/casework.js":
+                return self.send(casework_script, mime="text/javascript; charset=utf-8")
+            if self.path == "/insights.js":
+                return self.send(insights_script, mime="text/javascript; charset=utf-8")
+            if self.path == "/authoring.js":
+                return self.send(
+                    authoring_script, mime="text/javascript; charset=utf-8"
+                )
+            if self.path == "/toolbox.js":
+                return self.send(toolbox_script, mime="text/javascript; charset=utf-8")
             if self.headers.get("X-Guard-Token") != token:
                 return self.send({"error": "Session token required"}, 403)
             if self.path == "/api/state":
@@ -258,6 +293,137 @@ def make_server(guard, host="127.0.0.1", port=8765):
                 body = json.loads(raw)
                 if not isinstance(body, dict):
                     raise ValueError("JSON object required")
+                if self.path == "/api/capabilities":
+                    return self.send(capabilities())
+                if self.path == "/api/pipeline-check":
+                    with guard.store.lock:
+                        verified(guard)
+                        return self.send(
+                            {
+                                "valid": True,
+                                "scope": "instruction_validation_only",
+                                "plan": pipeline_document(
+                                    body.get("document"), guard.policy.max_steps
+                                ),
+                            }
+                        )
+                if self.path == "/api/pipeline":
+                    plan = pipeline_document(
+                        body.get("document"), guard.policy.max_steps
+                    )
+                    job_id = submit(partial(run_pipeline, guard, plan))
+                    return (
+                        self.send({"job_id": job_id}, 202)
+                        if job_id
+                        else self.send({"error": "A workflow is already active"}, 409)
+                    )
+                if self.path == "/api/transform-catalog":
+                    return self.send({"operations": transform_catalog()})
+                if self.path == "/api/run-navigator":
+                    return self.send(
+                        run_navigator(
+                            guard,
+                            body.get("query", ""),
+                            body.get("agent", ""),
+                            body.get("tag", ""),
+                            body.get("state", ""),
+                            body.get("order", "activity"),
+                            body.get("offset", 0),
+                            body.get("limit", 25),
+                        )
+                    )
+                if self.path == "/api/workflow-document":
+                    return self.send(workflow_document(guard, body.get("document")))
+                if self.path == "/api/run-brief":
+                    return self.send(run_brief(guard, body.get("run_id")))
+                if self.path == "/api/recorded-plan":
+                    return self.send(reusable_plan(guard, body.get("run_id")))
+                if self.path == "/api/relaunch-plan":
+                    plan = reusable_plan(guard, body.get("run_id"))
+                    objective, content = body.get("objective"), body.get("content")
+                    if (
+                        not isinstance(objective, str)
+                        or not objective.strip()
+                        or len(objective) > 4000
+                        or not isinstance(content, str)
+                        or not content
+                        or len(content.encode()) > guard.policy.max_bytes
+                    ):
+                        raise ValueError(
+                            "Supply a bounded objective and fresh source text"
+                        )
+                    job_id = submit(
+                        partial(relaunch_plan, guard, plan, objective, content)
+                    )
+                    return (
+                        self.send({"job_id": job_id}, 202)
+                        if job_id
+                        else self.send({"error": "A workflow is already active"}, 409)
+                    )
+                if self.path == "/api/daily-trends":
+                    return self.send(
+                        daily_trends(
+                            guard, body.get("days", 30), body.get("run_id", "")
+                        )
+                    )
+                if self.path == "/api/cases":
+                    return self.send({"cases": cases(guard)})
+                if self.path == "/api/case-save":
+                    return self.send(
+                        save_case(
+                            guard,
+                            body.get("document"),
+                            body.get("operator"),
+                            body.get("case_id"),
+                            body.get("expected_revision", 0),
+                        ),
+                        201,
+                    )
+                if self.path == "/api/case-report":
+                    report = case_report(guard, body.get("case_id"))
+                    return self.send(
+                        {"report": report}
+                        if body.get("format", "json") == "json"
+                        else {"markdown": case_markdown(report)}
+                        if body.get("format") == "markdown"
+                        else {"error": "Choose JSON or Markdown"},
+                        200
+                        if body.get("format", "json") in {"json", "markdown"}
+                        else 400,
+                    )
+                if self.path == "/api/template-organize":
+                    return self.send(
+                        organize_template(
+                            guard,
+                            body.get("template_id"),
+                            body.get("operator"),
+                            body.get("folder"),
+                            body.get("tags"),
+                            body.get("favorite"),
+                            body.get("archived"),
+                            body.get("expected_revision"),
+                        )
+                    )
+                if self.path == "/api/template-diff":
+                    return self.send(
+                        template_diff(
+                            guard,
+                            body.get("template_id"),
+                            body.get("left"),
+                            body.get("right"),
+                        )
+                    )
+                if self.path == "/api/batch-review":
+                    return self.send(
+                        batch_review(
+                            guard,
+                            body.get("trigger_ids"),
+                            body.get("operator"),
+                            body.get("note"),
+                        )
+                    )
+                if self.path == "/api/health":
+                    return self.send(health(guard))
                 if self.path == "/api/validate-plan":
                     return self.send(validate_plan(guard, body.get("steps")))
                 if self.path == "/api/group-comparison":

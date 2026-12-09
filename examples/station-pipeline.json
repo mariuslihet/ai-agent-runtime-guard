@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "objective": "Merge the approved current station files, validate required station/count fields, and save the selected fields as an internal CSV report.",
+  "agent": "station-pipeline",
+  "steps": [
+    {"tool": "read", "args": {"path": "inputs/part-a.jsonl"}},
+    {"tool": "append_read", "args": {"path": "inputs/part-b.jsonl", "separator": "\n"}},
+    {"tool": "transform", "args": {"operation": "jsonl_to_json"}},
+    {"tool": "transform", "args": {"operation": "json_assert", "options": {"required": ["station", "count"], "types": {"station": "string", "count": "integer"}}}},
+    {"tool": "transform", "args": {"operation": "json_project", "options": {"fields": ["station", "count"]}}},
+    {"tool": "transform", "args": {"operation": "json_to_csv"}},
+    {"tool": "write", "args": {"path": "reports/stations.csv"}}
+  ]
+}

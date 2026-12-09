@@ -3,11 +3,12 @@
 import time
 from pathlib import Path
 
-from .engine import Halted
+from .engine import APPEND_TOOLS, Halted
 from .filesystem import confined_file
 from .store import uid
+from .transforms import OPERATIONS, PARAMETERIZED, transform_arguments
 
-TRANSFORMS = {"identity", "upper", "lower", "sha256", "summarize"}
+TRANSFORMS = set(OPERATIONS) | PARAMETERIZED
 WORKFLOW_TOOLS = {
     "read",
     "read_secret",
@@ -16,7 +17,7 @@ WORKFLOW_TOOLS = {
     "write",
     "export",
     "checkpoint",
-}
+} | APPEND_TOOLS
 
 
 def validate_steps(steps, limit=40):
@@ -35,15 +36,21 @@ def validate_steps(steps, limit=40):
         if not isinstance(args, dict):
             raise ValueError("Action arguments must be an object")
         if tool == "transform":
-            if (
-                set(args) != {"operation"}
-                or not isinstance(args["operation"], str)
-                or args["operation"] not in TRANSFORMS
-            ):
-                raise ValueError("Choose a supported transformation")
+            args = transform_arguments(args)
         elif tool == "checkpoint":
             if args:
                 raise ValueError("Checkpoint takes no arguments")
+        elif tool in APPEND_TOOLS:
+            if (
+                set(args) - {"path", "separator"}
+                or not isinstance(args.get("path"), str)
+                or not 1 <= len(args["path"]) <= 1024
+                or not isinstance(args.get("separator", "\n"), str)
+                or len(args.get("separator", "\n")) > 1000
+            ):
+                raise ValueError(
+                    "Append reads require a bounded path and optional separator"
+                )
         elif (
             set(args) != {"path"}
             or not isinstance(args["path"], str)
@@ -71,7 +78,13 @@ def execute_plan(guard, run_id, steps, complete=True):
 
 
 def launch_custom(
-    guard, objective, content, steps, agent="dashboard-agent", template_ref=None
+    guard,
+    objective,
+    content,
+    steps,
+    agent="dashboard-agent",
+    template_ref=None,
+    source_run_id=None,
 ):
     steps = validate_steps(steps, guard.policy.max_steps)
     if not isinstance(objective, str) or not objective.strip() or len(objective) > 4000:
@@ -107,6 +120,7 @@ def launch_custom(
             "input_path": source,
             "output_path": output,
             **({"template": template_ref} if template_ref else {}),
+            **({"source_run_id": source_run_id} if source_run_id else {}),
         },
     )
     return {

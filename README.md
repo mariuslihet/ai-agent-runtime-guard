@@ -2,6 +2,22 @@
 
 An offline execution circuit breaker for agents using mediated local file tools. Every call passes through pre-action inspection, deterministic rules, optional real local transformer inference, a commit gate, and post-action evidence capture. The dashboard displays actual SQLite events and generated model analysis. There are no canned AI responses, placeholder metrics, external assets, logos, or emojis.
 
+## File-backed application pipelines
+
+Run actual workspace files through the guarded runtime without using the dashboard. New core capabilities include multi-file append reads, JSON Lines conversion, selected-field extraction, row filtering, required-field/type assertions, a pipeline CLI, an asynchronous local API and capability discovery.
+
+Create your current `inputs/part-a.jsonl` and `inputs/part-b.jsonl` files inside your chosen workspace. The supplied [station pipeline](examples/station-pipeline.json) merges them, validates station/count fields, projects selected columns and writes a CSV using the same mediated runtime and GPU evaluator:
+
+```sh
+python -m runtime_guard --data pipeline-state --workspace workspace --rules-only pipeline examples/station-pipeline.json --check
+python -m runtime_guard --data pipeline-state --workspace workspace --manifest models/local-gpu.json pipeline examples/station-pipeline.json
+python -m runtime_guard capabilities
+```
+
+The first command validates instructions only. The second executes against your current files and generates fresh AI assessments. Every input read and output commit is mediated; no source text or model answers are embedded in the example plan. Existing output paths are held rather than overwritten. Use a fresh output path for another run.
+
+See the [runtime pipeline reference](docs/pipelines.md) for all operations, options, Python integration and authenticated local API endpoints. The existing single-controller rule applies: use the API to submit work to an already-running controller, or use a separate data directory for independent CLI execution.
+
 ## Quick start
 
 From the repository root, install the package and start the dashboard in rules-only mode:
@@ -87,7 +103,7 @@ finally:
     guard.store.close()
 ```
 
-Create the source input before running this example. Available tools: `read`, `read_secret`, `read_untrusted`, `transform`, `write`, `export`, and `checkpoint`. `delete` is recognized for detection but never executes in this adapter. Transformations include identity, uppercase, lowercase, SHA-256, and measured text statistics. These are deterministic file operations, not substituted AI answers. Arbitrary shell commands, Python code, and network transfers are intentionally outside the tool surface.
+Create the source input before running this example. Available tools: `read`, `read_secret`, `read_untrusted`, `transform`, `write`, `export`, and `checkpoint`. `delete` is recognized for detection but never executes in this adapter. Transformations include identity, uppercase, lowercase, SHA-256, measured text statistics, whitespace and line tools, word frequencies, JSON formatting and CSV-to-JSON conversion. These are deterministic file operations, not substituted AI answers. Arbitrary shell commands, Python code, and network transfers are intentionally outside the tool surface.
 
 The launcher is a workflow driver, not an autonomous planner. Integrate an external agent by routing all its tools through `execute`; an agent that can call independent tools bypasses this in-process enforcement. A checkpoint emitted by the agent never resets its autonomy counter. Only an explicit operator clearance does that.
 
@@ -161,6 +177,93 @@ Open **Investigation workspace** from a run's toolbar to browse verified redacte
 **Rule frequencies** counts each recorded rule once per call, across all runs or one selected run. Intervention events are not counted again. Reports show affected runs and blocked calls. Several rules may match the same call, so these counts do not measure false-positive rates or model accuracy.
 
 The custom builder's **Check workflow instructions** inspects action structure, data ordering, conservative sensitive/untrusted provenance, path classification and planned autonomy. It reads no source text and creates no files, model responses or audit events. Concrete paths may require filesystem metadata inspection. Warnings are advisory instruction findings; actual execution still evaluates current input, controls, filesystem state, rate limits and the local model. A checkpoint does not reset planned autonomy.
+
+## Operations desk
+
+Open **Operations desk** from the main toolbar for case management, workflow organization, batch review and current runtime diagnostics.
+
+| Feature | Behavior |
+|---|---|
+| Investigation cases and linked runs | Create named cases and link up to twenty recorded runs; unlinking changes current membership while preserving previous revisions. |
+| Case ownership and lifecycle | Record an owner, low/normal/high/urgent priority, and open/investigating/resolved/archived status. Case status never changes execution clearance. |
+| Case task checklists | Add, complete or remove up to thirty bounded investigation tasks; save changes as a new attributed revision. Tasks do not execute actions. |
+| Case history and chronology | Inspect every case revision and a sequence-ordered chronology from the full histories of currently linked runs. The preview shows the latest 100 chronology entries. |
+| Case report exports | Download verified JSON or Markdown with case details, task completion, measured call counts, run metadata, notes, tags, bookmarks, incidents and chronology. These compile existing evidence without generating new AI text. |
+| Template folders | Organize instructions with portable folder labels; these labels do not create filesystem directories. |
+| Template favorites | Mark frequently used workflows as favorites and filter the catalog to active favorites. |
+| Template archive and restore | Archive instructions without deleting their history, then restore them by clearing Archive workflow. Archived template IDs cannot launch; copying instructions into a custom workflow still uses ordinary execution controls. |
+| Catalog search and tag filters | Search workflow names, objectives and tags, filter by folder, and switch between active, archived, all and favorite workflows. |
+| Instruction version comparison | Compare any two saved versions, showing changed name/objective/action fields and a unified instruction diff. Author and timestamp differences alone are excluded. |
+| Batch incident review | Select one to twenty-five incidents and append one shared attributed review note in a single audit event. Invalid selections record nothing. Review never resumes runs or lifts quarantine. |
+| Runtime health | Inspect audit integrity, actual run/event counts, case/template totals, configured model backend/device/layers and current generation state. A failed integrity check withholds analytical counts. This is a current status view, not a hardware benchmark or scheduled monitor. |
+
+Case edits and template organization use revision checks to reject stale saves. Refresh and reopen after a conflict. Case prose, tasks and review notes use known-secret/credential-pattern redaction; template organization rejects sensitive values. Batch review notes appear in the existing incident inbox and relevant run/case exports. A shared batch event can reference multiple runs, so a run export retains the complete redacted batch envelope for audit context.
+
+All metadata is local and shared within this single-controller prototype. Operator/owner names are attribution labels, not authenticated accounts or permission grants. Case resolution, task completion, favorites, folder placement and incident review do not weaken source labels, quarantine or permanent run lockouts. New workflow runs continue to require current input and fresh assessments from the configured evaluator. No predefined AI answers, logo or emojis are supplied.
+
+## Text tools, fresh plan launches and incident trends
+
+The custom and continuation builders support eight additional **deterministic text actions**. They process the current working text; they are separate from the local model's generated guard assessments.
+
+| Action | Exact behavior |
+|---|---|
+| Trim surrounding whitespace | Remove whitespace at the start and end. |
+| Normalize whitespace | Collapse runs of whitespace, including line breaks, to single spaces. |
+| Remove duplicate lines | Keep the first occurrence of each exact line, preserving order and case. |
+| Sort lines | Sort by Unicode text order; duplicates remain. |
+| Number lines | Prefix each line with a one-based number, including blank lines. |
+| Word frequency report | Produce measured JSON totals and the top fifty case-folded Unicode word tokens, including digits and underscores; ties sort alphabetically. |
+| Format JSON | Parse and indent JSON; duplicate object keys, nonstandard numeric constants, malformed input and non-finite output values are rejected. |
+| Convert CSV to JSON | Parse comma-separated text with quoted fields into JSON objects. Headers must be distinct and nonempty; rows must have the same column count. Values remain strings. Blank rows are skipped, with at most 2,000 data rows. |
+
+Every transformation preserves sensitive and untrusted provenance. Input and output must fit the configured byte bound, including after expansion. A malformed document or oversized result holds the run before subsequent writes; a failed transformation leaves the previous working text intact. These tools do not remove labels, relax controls or invent AI answers.
+
+**Use recorded plan** appears on runs with an audited custom/template plan. Inspect its instructions, load them into the editor (which clears the source field), or launch a new run with an edited objective and mandatory fresh input. Original input/output paths become `$input`/`$output`; plans referencing additional concrete paths require manual revision. Each launch creates new files and a new run ID, records its source-run relationship, and uses the original agent identity so quarantine still applies. Source run IDs remain unchanged, including completed, paused and killed IDs. Copying instructions does not resume a stopped run, reuse source plaintext or cache earlier AI responses.
+
+**Incident trends** groups actual verified calls, blocked calls, pauses, kills and non-scored AI outcomes by UTC date for the last seven, thirty or ninety dates, across all runs or one selected run. Empty dates have zero recorded events. Counts reflect the evidence available when calculated; calls and interventions are distinct measures. This report performs no inference or policy mutation.
+
+## Configurable filters and workflow authoring
+
+Five transformations accept bounded options in the visual builder, continuation builder, saved templates and recorded-plan reuse:
+
+| Transformation | Options and behavior |
+|---|---|
+| Take first lines | `take_lines`, `options: {"count": 5}` keeps the first five lines. Count must be an integer from 1 to 10,000. |
+| Drop first lines | `drop_lines`, with the same count option, removes that many leading lines. |
+| Keep matching lines | `keep_matching_lines`, `options: {"text": "station"}` keeps lines containing that exact case-sensitive literal substring. |
+| Exclude matching lines | `exclude_matching_lines`, with the same text option, drops matching lines. |
+| Replace literal text | `replace_text`, `options: {"find": "old", "replace": "new"}` replaces non-overlapping literal occurrences. Empty replacement is allowed; empty search is rejected. |
+
+Matches/search strings are limited to 500 characters and replacement text to 1,000. Line tools join selected lines with LF and omit the terminal newline. These operations do not interpret regular expressions, expressions or executable code. Replacement expansion is checked against the byte limit before constructing the result. All filters retain source sensitivity/untrusted labels, including when their result is empty.
+
+Example action:
+
+```json
+{"tool":"transform","args":{"operation":"replace_text","options":{"find":"old","replace":"new"}}}
+```
+
+**Edit workflow JSON** opens the current custom instructions for review and editing. Its document contains only `schema_version: 1`, `objective` and `steps`. Validate and format it, export it, or validate and load it back into the visual builder. Loading retains all options and clears the source field; new execution requires fresh input. Source/answer fields, sensitive reusable instructions, unsupported arguments and concrete paths are rejected. Only `$input` and `$output` placeholders are accepted. Editing/validation does not run tools, call the model, save a template or append audit events. This editor's instruction document is distinct from the named-template import/export format.
+
+**Investigation brief** appears in a run's toolbar. It compiles verified recorded state, observed calls, measured timings, notes, tags, saved bookmarks, incidents/reviews and up to three latest recorded model assessments into Markdown or JSON. Assessments are explicitly labeled historical. Compiling a brief does not generate a new AI answer, execute tools or grant clearance. Untrusted prose remains in indented code blocks in Markdown exports. Source file contents are not loaded to build the brief.
+
+## Text toolbox and run navigator
+
+**Browse text toolbox** in the custom builder lists every supported transformation with its category, description and option requirements. Search by label, operation or description, or filter by category. Adding an action inserts it before the first write/export action and preserves existing instructions. At forty actions, remove an action before adding another. Option-dependent actions still require valid options before execution. Browsing does not read source files, generate model answers or execute actions.
+
+Six additional transformations are available in the toolbox, visual builder, JSON editor and templates:
+
+| Action | Behavior |
+|---|---|
+| Remove blank lines | Drop empty/whitespace-only lines; retained lines keep their surrounding whitespace. |
+| Trim each line | Strip surrounding whitespace from each line while retaining blank lines. |
+| Reverse line order | Reverse line order without reversing characters. |
+| Normalize Unicode NFC | Normalize canonically equivalent Unicode sequences to NFC. |
+| List JSON object keys | Parse strict JSON and return a sorted JSON array of root-object keys. Non-object roots, duplicate keys and non-finite numbers are rejected. |
+| Convert JSON to CSV | Accept one to 2,000 nonempty objects with the same nonempty keys and scalar cells. Use first-row key order. Strings stay strings, numbers/booleans use JSON notation, and null becomes an empty cell. Nested cells are rejected. |
+
+JSON-to-CSV prefixes formula-like text headers/cells (first non-whitespace character `=`, `+`, `-` or `@`) with an apostrophe to prevent spreadsheet formula interpretation. Actual negative numeric values remain numbers. This protective conversion and null-to-empty conversion mean the CSV round trip is not lossless. The configured output byte bound and source labels apply to every transformation. Line tools join with LF and omit the terminal newline; CSV uses LF with a final newline.
+
+**Run navigator** provides verified metadata search, exact agent/state filters, current tag filtering, sorting by latest activity/newest creation/recorded call count, and pages of ten to one hundred runs. It shows recorded and blocked calls, current tags and creation times, and opens the selected run in the main evidence view. Export downloads the currently displayed page with the filters actually applied to that snapshot; editing draft filters does not relabel an older result. Searches use objectives, IDs, agents and tags rather than source contents or model text. Reapply filters to include new activity; page boundaries can move as runs update. Metadata changes and batch reviews count as activity. Analytical views refuse an invalid audit history.
 
 ## Engineering evidence
 

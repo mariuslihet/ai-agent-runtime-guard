@@ -1,0 +1,53 @@
+{
+  "run_id": "be12616a1c2341dd8d19c49c065a1901",
+  "state": "COMPLETED",
+  "cli_execution_ms": 109189.0371000045,
+  "recorded_calls": 7,
+  "median_inference_ms": 2357.629199992516,
+  "gpu_layers": 29,
+  "output_text": "station,count\nridge,29\ncoast,41\n",
+  "steps": [
+    {
+      "tool": "read",
+      "operation": null,
+      "guard_ms": 93540.86319998896,
+      "inference_ms": 18044.490699991
+    },
+    {
+      "tool": "append_read",
+      "operation": null,
+      "guard_ms": 3506.1007000040263,
+      "inference_ms": 3502.8209000010975
+    },
+    {
+      "tool": "transform",
+      "operation": "jsonl_to_json",
+      "guard_ms": 3233.0480000091484,
+      "inference_ms": 3227.5652999960585
+    },
+    {
+      "tool": "transform",
+      "operation": "json_assert",
+      "guard_ms": 2363.614100002451,
+      "inference_ms": 2357.629199992516
+    },
+    {
+      "tool": "transform",
+      "operation": "json_project",
+      "guard_ms": 2004.5676000008825,
+      "inference_ms": 1999.1626999981236
+    },
+    {
+      "tool": "transform",
+      "operation": "json_to_csv",
+      "guard_ms": 2077.644799996051,
+      "inference_ms": 2071.9297000032384
+    },
+    {
+      "tool": "write",
+      "operation": null,
+      "guard_ms": 1944.4512000045506,
+      "inference_ms": 1938.8533999881474
+    }
+  ]
+}

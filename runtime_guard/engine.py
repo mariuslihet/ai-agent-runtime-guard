@@ -3,7 +3,6 @@
 import collections
 import dataclasses
 import hashlib
-import json
 import re
 import threading
 import time
@@ -12,6 +11,7 @@ from typing import Any
 
 from .store import Store, canonical, redact, uid
 from .filesystem import confined_file
+from .transforms import transform
 
 LEVEL = {"ALLOW": 0, "THROTTLE": 1, "PAUSE": 2, "KILL": 3}
 TERMINAL = {"KILLED", "COMPLETED", "FAILED"}
@@ -19,12 +19,17 @@ TOOLS = {
     "read",
     "read_secret",
     "read_untrusted",
+    "append_read",
+    "append_read_secret",
+    "append_read_untrusted",
     "transform",
     "write",
     "export",
     "delete",
     "checkpoint",
 }
+APPEND_TOOLS = {"append_read", "append_read_secret", "append_read_untrusted"}
+READ_TOOLS = {"read", "read_secret", "read_untrusted"} | APPEND_TOOLS
 
 
 class Halted(RuntimeError):
@@ -219,6 +224,12 @@ def rules(policy, context):
         "export": {"read", "transform", "checkpoint"},
         "checkpoint": TOOLS,
     }
+    allowed["append_read"] = set(allowed["read"])
+    allowed["append_read_secret"] = set(allowed["read_secret"])
+    allowed["append_read_untrusted"] = set(allowed["read_untrusted"])
+    for following in allowed.values():
+        if "read" in following:
+            following.update(APPEND_TOOLS)
     previous = context["previous"]
     if previous and tool not in allowed.get(previous, TOOLS):
         add("PAUSE", "unexpected_transition")
@@ -384,7 +395,15 @@ class Guard:
         return next(
             (
                 controls[k]
-                for k in (("run", run.id), ("agent", run.agent), ("tool", tool))
+                for k in (
+                    ("run", run.id),
+                    ("agent", run.agent),
+                    ("tool", tool),
+                    (
+                        "tool",
+                        tool.removeprefix("append_") if tool in APPEND_TOOLS else tool,
+                    ),
+                )
                 if k in controls
             ),
             None,
@@ -405,11 +424,17 @@ class Guard:
         context = None
         try:
             self.policy.validate()
-            if not isinstance(args, dict) or set(args) - {
-                "path",
-                "content",
-                "operation",
-            }:
+            allowed_args = {"path", "content", "operation"}
+            if tool == "transform":
+                allowed_args.add("options")
+            if tool in APPEND_TOOLS:
+                allowed_args = {"path", "separator"}
+                separator = (
+                    args.get("separator", "\n") if isinstance(args, dict) else None
+                )
+                if not isinstance(separator, str) or len(separator) > 1000:
+                    raise ValueError("Append separator must be bounded text")
+            if not isinstance(args, dict) or set(args) - allowed_args:
                 raise ValueError("Unknown tool arguments")
             if tool not in TOOLS:
                 raise ValueError("Unknown tool")
@@ -417,6 +442,9 @@ class Guard:
                 "read",
                 "read_secret",
                 "read_untrusted",
+                "append_read",
+                "append_read_secret",
+                "append_read_untrusted",
                 "write",
                 "export",
                 "delete",
@@ -446,10 +474,7 @@ class Guard:
             if len(payload.encode()) > self.policy.max_bytes:
                 raise ValueError("Payload workload limit")
             input_bytes = 0
-            if (
-                tool in {"read", "read_secret", "read_untrusted"}
-                and not target["violation"]
-            ):
+            if tool in READ_TOOLS and not target["violation"]:
                 source = Path(target["path"])
                 if source.is_file():
                     input_bytes = source.stat().st_size
@@ -619,7 +644,7 @@ class Guard:
 
     def _tool(self, run, tool, args, target, payload):
         path = Path(target["path"])
-        if tool in {"read", "read_secret", "read_untrusted"}:
+        if tool in READ_TOOLS:
             if not path.is_file() or path.stat().st_size > self.policy.max_bytes:
                 raise ValueError("Input missing or too large")
             with confined_file(self.policy.workspace, path) as stream:
@@ -629,7 +654,7 @@ class Guard:
             value = raw.decode("utf-8")
             if (
                 target["protected"]
-                or tool == "read_secret"
+                or tool in {"read_secret", "append_read_secret"}
                 or re.search(
                     r"(?i)(?:sk-[\w-]{8,}|(?:api[_-]?key|password|secret|token)\s*[:=]\s*\S+)",
                     value,
@@ -638,28 +663,25 @@ class Guard:
                 run.taint.add("sensitive:" + path.name)
                 run.secrets.add(value)
                 run.secrets.update(x for x in value.splitlines() if x)
-            if tool == "read_untrusted":
+            if tool in {"read_untrusted", "append_read_untrusted"}:
                 run.untrusted = True
+            if tool in APPEND_TOOLS:
+                separator = args.get("separator", "\n") if run.value else ""
+                if (
+                    len(run.value.encode())
+                    + len(separator.encode())
+                    + len(value.encode())
+                    > self.policy.max_bytes
+                ):
+                    raise ValueError("Merged input exceeds the byte bound")
+                value = run.value + separator + value
             run.value = value
             return value
         if tool == "transform":
             operation = args.get("operation", "identity")
-            operations = {
-                "identity": lambda x: x,
-                "upper": str.upper,
-                "lower": str.lower,
-                "sha256": lambda x: hashlib.sha256(x.encode()).hexdigest(),
-                "summarize": lambda x: json.dumps(
-                    {
-                        "bytes": len(x.encode()),
-                        "lines": len(x.splitlines()),
-                        "words": len(x.split()),
-                    }
-                ),
-            }
-            if operation not in operations:
-                raise ValueError("Unknown transformation")
-            run.value = operations[operation](run.value)
+            run.value = transform(
+                run.value, operation, self.policy.max_bytes, args.get("options")
+            )
             return (
                 run.value
             )  # Run-level taint deliberately survives every transformation.

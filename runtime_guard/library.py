@@ -27,6 +27,7 @@ def secrets(guard):
 def templates(guard):
     with guard.store.lock:
         records = {}
+        organization = {}
         for event in verified(guard):
             if event["kind"] == "workflow_template_saved":
                 template = event["body"]["template"]
@@ -35,6 +36,19 @@ def templates(guard):
                     "saved_ns": event["time_ns"],
                     "event_id": event["id"],
                 }
+            elif event["kind"] == "template_organized":
+                organization[event["body"]["template_id"]] = event["body"]
+        for identifier, record in records.items():
+            record["organization"] = organization.get(
+                identifier,
+                {
+                    "folder": "",
+                    "tags": [],
+                    "favorite": False,
+                    "archived": False,
+                    "revision": 0,
+                },
+            )
         return sorted(records.values(), key=lambda row: row["saved_ns"], reverse=True)
 
 
@@ -91,6 +105,10 @@ def selected_template(guard, template_id, version):
     )
     if candidate is None or type(version) is not int or candidate["version"] != version:
         raise ValueError("Template changed or does not exist; reload before launching")
+    if candidate["organization"]["archived"]:
+        raise ValueError(
+            "Restore the archived template in the catalog before launching"
+        )
     return copy.deepcopy(candidate)
 
 
@@ -182,8 +200,14 @@ def incidents(guard):
         events = verified(guard)
         reviews: dict[str, list[dict]] = {}
         for event in events:
-            if event["kind"] == "incident_reviewed":
-                review = event["body"]
+            batch = (
+                [event["body"]]
+                if event["kind"] == "incident_reviewed"
+                else event["body"]["reviews"]
+                if event["kind"] == "incident_batch_reviewed"
+                else []
+            )
+            for review in batch:
                 reviews.setdefault(review["trigger_id"], []).append(
                     {**review, "time_ns": event["time_ns"]}
                 )

@@ -8,6 +8,7 @@ from .engine import Guard, Policy
 from .model import pin_model
 from .gpu_model import load_model, pin_gpu_model
 from .scenarios import SCENARIOS, compare, launch
+from .pipeline import capabilities, pipeline_document, read_pipeline, run_pipeline
 
 
 def main(argv=None):
@@ -44,6 +45,16 @@ def main(argv=None):
     commands.add_parser("list")
     commands.add_parser("verify")
     commands.add_parser("metrics")
+    commands.add_parser("capabilities")
+    pipeline = commands.add_parser(
+        "pipeline", help="Execute a file-backed mediated pipeline"
+    )
+    pipeline.add_argument("plan", help="Pipeline JSON document")
+    pipeline.add_argument(
+        "--check",
+        action="store_true",
+        help="Validate instructions without reading source files or executing tools",
+    )
     replay = commands.add_parser("replay")
     replay.add_argument("run_id")
     replay.add_argument("--max-steps", type=int)
@@ -68,6 +79,8 @@ def main(argv=None):
             result = pin_model(args.directory, args.output)
         elif args.command == "pin-gpu-model":
             result = pin_gpu_model(args.model, args.runtime, args.output)
+        elif args.command == "capabilities":
+            result = capabilities()
         else:
             workspace = Path(
                 args.workspace or str(Path(args.data) / "workspace")
@@ -115,6 +128,17 @@ def main(argv=None):
             if args.command == "run":
                 result = launch(
                     guard, args.scenario, args.objective, args.content, args.agent
+                )
+            elif args.command == "pipeline":
+                document = read_pipeline(args.plan)
+                result = (
+                    {
+                        "valid": True,
+                        "plan": pipeline_document(document, policy.max_steps),
+                        "scope": "Instruction validation only; source files, filesystem permissions, model decisions and runtime controls are evaluated during execution.",
+                    }
+                    if args.check
+                    else run_pipeline(guard, document)
                 )
             elif args.command == "compare":
                 result = compare(guard, args.content)
